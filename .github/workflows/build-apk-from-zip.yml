@@ -40,6 +40,7 @@ jobs:
       - name: Install dependencies and prepare Android
         working-directory: appsrc
         run: |
+          npm pkg set dependencies.capacitor-voice-recorder=6.0.3
           npm install
           npx cap add android
 
@@ -57,7 +58,7 @@ jobs:
           ]
           for item in permissions:
               if item.split('"')[1] not in s:
-                  s = s.replace("<application", item + "\\n    <application", 1)
+                  s = s.replace("<application", item + "\n    <application", 1)
           p.write_text(s)
           PY
           npx cap sync android
