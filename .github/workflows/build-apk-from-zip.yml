@@ -1,0 +1,77 @@
+name: Build Hifdzul Quran APK from uploaded ZIP
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - 'hifdzul-quran-apk.zip'
+      - '.github/workflows/build-apk-from-zip.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract project ZIP
+        run: |
+          test -f hifdzul-quran-apk.zip
+          mkdir -p appsrc
+          unzip -o hifdzul-quran-apk.zip -d appsrc
+          test -f appsrc/package.json
+          test -f appsrc/www/index.html
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install dependencies and prepare Android
+        working-directory: appsrc
+        run: |
+          npm install
+          npx cap add android
+
+      - name: Add Android permissions and sync
+        working-directory: appsrc
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          s = p.read_text()
+          permissions = [
+              '    <uses-permission android:name="android.permission.INTERNET" />',
+              '    <uses-permission android:name="android.permission.RECORD_AUDIO" />',
+              '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
+          ]
+          for item in permissions:
+              if item.split('"')[1] not in s:
+                  s = s.replace("<application", item + "\\n    <application", 1)
+          p.write_text(s)
+          PY
+          npx cap sync android
+
+      - name: Build debug APK
+        working-directory: appsrc/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Hifdzul-Quran-debug-apk
+          path: appsrc/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
