@@ -35,13 +35,18 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
       - name: Install dependencies and create Android project
         working-directory: appsrc
         run: |
           npm install --legacy-peer-deps
           npx cap add android
+
+      - name: Ensure Gradle supports Java 21
+        working-directory: appsrc
+        run: |
+          sed -i 's/gradle-[0-9.]*-bin.zip/gradle-8.7-bin.zip/' android/gradle/wrapper/gradle-wrapper.properties
 
       - name: Apply app icons and native files
         working-directory: appsrc
