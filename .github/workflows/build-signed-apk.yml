@@ -89,6 +89,16 @@ jobs:
         working-directory: ${{ env.PROJECT_DIR }}
         run: npx cap sync android
 
+      - name: Use Maven Central mirror to avoid rate limits
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          find android -name '*.gradle' -o -name '*.gradle.kts' | while read f; do
+            sed -i 's|mavenCentral()|maven { url "https://maven-central.storage-download.googleapis.com/maven2" }|g' "$f"
+          done
+          if [ -f android/settings.gradle ]; then
+            sed -i 's|mavenCentral()|maven { url "https://maven-central.storage-download.googleapis.com/maven2" }|g' android/settings.gradle
+          fi
+
       - name: Decode release keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
